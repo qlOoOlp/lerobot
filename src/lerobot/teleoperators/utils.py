@@ -47,6 +47,10 @@ def make_teleoperator_from_config(config: TeleoperatorConfig) -> "Teleoperator":
         from .omx_leader import OmxLeader
 
         return OmxLeader(config)
+    elif config.type == "piper_leader":
+        from .piper_leader import PiperLeader
+
+        return PiperLeader(config)
     elif config.type == "so100_leader":
         from .so_leader import SO100Leader
 

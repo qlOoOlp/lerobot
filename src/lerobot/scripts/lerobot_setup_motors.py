@@ -35,6 +35,7 @@ from lerobot.robots import (  # noqa: F401
     lekiwi,
     make_robot_from_config,
     omx_follower,
+    piper_follower,
     so_follower,
 )
 from lerobot.teleoperators import (  # noqa: F401
@@ -43,6 +44,7 @@ from lerobot.teleoperators import (  # noqa: F401
     koch_leader,
     make_teleoperator_from_config,
     omx_leader,
+    piper_leader,
     so_leader,
 )
 
@@ -51,6 +53,8 @@ COMPATIBLE_DEVICES = [
     "koch_leader",
     "omx_follower",
     "omx_leader",
+    "piper_follower",
+    "piper_leader",
     "so100_follower",
     "so100_leader",
     "so101_follower",

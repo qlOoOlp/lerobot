@@ -62,7 +62,7 @@ def main():
     )
 
     # Build pipeline to convert teleop joints to EE action
-    leader_to_ee = RobotProcessorPipeline[RobotAction, RobotAction](
+    leader_to_ee = RobotProcessorPipeline[RobotAction, RobotAction]( #! Note RobotProcessorPipeline이 여기서 사용됨
         steps=[
             ForwardKinematicsJointsToEE(
                 kinematics=leader_kinematics_solver, motor_names=list(leader.bus.motors.keys())
@@ -73,7 +73,7 @@ def main():
     )
 
     # build pipeline to convert EE action to robot joints
-    ee_to_follower_joints = RobotProcessorPipeline[tuple[RobotAction, RobotObservation], RobotAction](
+    ee_to_follower_joints = RobotProcessorPipeline[tuple[RobotAction, RobotObservation], RobotAction]( #! Note TInout, TOutput
         [
             EEBoundsAndSafety(
                 end_effector_bounds={"min": [-1.0, -1.0, -1.0], "max": [1.0, 1.0, 1.0]},
