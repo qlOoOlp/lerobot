@@ -8,7 +8,8 @@ if [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
     # Optional: same behavior as old scripts if env exists
     # shellcheck disable=SC1090
     source "$HOME/miniconda3/etc/profile.d/conda.sh"
-    conda activate "${CONDA_ENV_NAME:-lerobot}" || true
+    TARGET_ENV="${CONDA_ENV_NAME:-${CONDA_DEFAULT_ENV:-lerobot}}"
+    conda activate "$TARGET_ENV" || true
 fi
 
 cd "$REPO_ROOT"

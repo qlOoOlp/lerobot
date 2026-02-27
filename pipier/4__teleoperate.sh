@@ -20,5 +20,8 @@ python -m lerobot.scripts.lerobot_teleoperate \
     --teleop.type=piper_leader \
     --teleop.port="${LEADER_PORT:-can_leader}" \
     --teleop.id="${LEADER_ID:-blue}" \
+    --teleop.require_torque="${LEADER_REQUIRE_TORQUE:-false}" \
+    --teleop.auto_set_master="${LEADER_AUTO_SET_MASTER:-true}" \
+    --teleop.action_source="${LEADER_ACTION_SOURCE:-control}" \
     --display_data="${DISPLAY_DATA:-true}" \
     "$@"

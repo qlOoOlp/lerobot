@@ -20,14 +20,14 @@ robot:
   disable_torque_on_disconnect: true
   cameras:
     top:
-      type: opencv
-      index_or_path: /dev/video2
+      type: intelrealsense
+      serial_number_or_name: "327122079310"
       width: 640
       height: 480
       fps: 30
     hand:
-      type: opencv
-      index_or_path: /dev/video4
+      type: intelrealsense
+      serial_number_or_name: "332322072253"
       width: 640
       height: 480
       fps: 30

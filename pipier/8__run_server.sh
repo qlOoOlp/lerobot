@@ -9,7 +9,8 @@ CFG_PATH="${CFG_PATH:-$SCRIPT_DIR/default.yaml}"
 if [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
     # shellcheck disable=SC1090
     source "$HOME/miniconda3/etc/profile.d/conda.sh"
-    conda activate "${CONDA_ENV_NAME:-lerobot}" || true
+    TARGET_ENV="${CONDA_ENV_NAME:-${CONDA_DEFAULT_ENV:-lerobot}}"
+    conda activate "$TARGET_ENV" || true
 fi
 
 cd "$REPO_ROOT"

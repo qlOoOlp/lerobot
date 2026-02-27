@@ -25,9 +25,12 @@ import cv2  # type: ignore  # TODO: add type stubs for OpenCV
 import numpy as np  # type: ignore  # TODO: add type stubs for numpy
 from numpy.typing import NDArray  # type: ignore  # TODO: add type stubs for numpy.typing
 
+RS_IMPORT_ERROR: Exception | None = None
 try:
     import pyrealsense2 as rs  # type: ignore  # TODO: add type stubs for pyrealsense2
 except Exception as e:
+    rs = None
+    RS_IMPORT_ERROR = e
     logging.info(f"Could not import realsense: {e}")
 
 from lerobot.utils.decorators import check_if_already_connected, check_if_not_connected
@@ -39,6 +42,22 @@ from ..utils import get_cv2_rotation
 from .configuration_realsense import RealSenseCameraConfig
 
 logger = logging.getLogger(__name__)
+
+
+def _require_realsense() -> Any:
+    if rs is None:
+        msg = "pyrealsense2 is required for RealSense support. Install with `pip install lerobot[intelrealsense]`."
+        if RS_IMPORT_ERROR is not None:
+            raise ImportError(msg) from RS_IMPORT_ERROR
+        raise ImportError(msg)
+    return rs
+
+
+def _safe_device_get_info(device: Any, info_key: Any) -> str | None:
+    try:
+        return str(device.get_info(info_key))
+    except Exception:
+        return None
 
 
 class RealSenseCamera(Camera):
@@ -114,6 +133,7 @@ class RealSenseCamera(Camera):
         """
 
         super().__init__(config)
+        _require_realsense()
 
         self.config = config
 
@@ -172,8 +192,9 @@ class RealSenseCamera(Camera):
             RuntimeError: If the pipeline starts but fails to apply requested settings.
         """
 
-        self.rs_pipeline = rs.pipeline()
-        rs_config = rs.config()
+        rs_mod = _require_realsense()
+        self.rs_pipeline = rs_mod.pipeline()
+        rs_config = rs_mod.config()
         self._configure_rs_pipeline_config(rs_config)
 
         try:
@@ -215,26 +236,43 @@ class RealSenseCamera(Camera):
             OSError: If pyrealsense2 is not installed.
             ImportError: If pyrealsense2 is not installed.
         """
+        rs_mod = _require_realsense()
         found_cameras_info = []
-        context = rs.context()
+        context = rs_mod.context()
         devices = context.query_devices()
 
         for device in devices:
+            serial_number = _safe_device_get_info(device, rs_mod.camera_info.serial_number)
+            if serial_number is None:
+                logger.warning("Skipping RealSense device without serial number.")
+                continue
+
             camera_info = {
-                "name": device.get_info(rs.camera_info.name),
+                "name": _safe_device_get_info(device, rs_mod.camera_info.name) or "Unknown RealSense",
                 "type": "RealSense",
-                "id": device.get_info(rs.camera_info.serial_number),
-                "firmware_version": device.get_info(rs.camera_info.firmware_version),
-                "usb_type_descriptor": device.get_info(rs.camera_info.usb_type_descriptor),
-                "physical_port": device.get_info(rs.camera_info.physical_port),
-                "product_id": device.get_info(rs.camera_info.product_id),
-                "product_line": device.get_info(rs.camera_info.product_line),
+                "id": serial_number,
             }
+
+            optional_info = {
+                "firmware_version": rs_mod.camera_info.firmware_version,
+                "usb_type_descriptor": rs_mod.camera_info.usb_type_descriptor,
+                "physical_port": rs_mod.camera_info.physical_port,
+                "product_id": rs_mod.camera_info.product_id,
+                "product_line": rs_mod.camera_info.product_line,
+            }
+            for key, info_key in optional_info.items():
+                value = _safe_device_get_info(device, info_key)
+                if value is not None:
+                    camera_info[key] = value
 
             # Get stream profiles for each sensor
             sensors = device.query_sensors()
             for sensor in sensors:
-                profiles = sensor.get_stream_profiles()
+                try:
+                    profiles = sensor.get_stream_profiles()
+                except Exception as e:
+                    logger.debug(f"Failed to read stream profiles for sensor on device {serial_number}: {e}")
+                    continue
 
                 for profile in profiles:
                     if profile.is_video_stream_profile() and profile.is_default():
@@ -264,13 +302,13 @@ class RealSenseCamera(Camera):
             )
 
         if len(found_devices) > 1:
-            serial_numbers = [dev["serial_number"] for dev in found_devices]
+            serial_numbers = [dev["id"] for dev in found_devices]
             raise ValueError(
                 f"Multiple RealSense cameras found with name '{name}'. "
                 f"Please use a unique serial number instead. Found SNs: {serial_numbers}"
             )
 
-        serial_number = str(found_devices[0]["serial_number"])
+        serial_number = str(found_devices[0]["id"])
         return serial_number
 
     def _configure_rs_pipeline_config(self, rs_config: Any) -> None:

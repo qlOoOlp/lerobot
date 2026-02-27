@@ -74,15 +74,22 @@ class PiperLeader(Teleoperator):
 
         logger.info(f"{self} connected.")
 
-        torque_retry = 20
-        while torque_retry and not self.bus.enable_torque():
-            logger.info(f"{self} retry torque on.")
-            torque_retry -= 1
-            time.sleep(0.1)
-        if torque_retry == 0:
-            raise ConnectionError(f"{self} failed to enable torque.")
+        if self.config.auto_set_master:
+            self.bus.set_master()
+            logger.info(f"{self} set master mode.")
 
-        logger.info(f"{self} torque on.")
+        if self.config.require_torque:
+            torque_retry = 20
+            while torque_retry and not self.bus.enable_torque():
+                logger.info(f"{self} retry torque on.")
+                torque_retry -= 1
+                time.sleep(0.1)
+            if torque_retry == 0:
+                raise ConnectionError(f"{self} failed to enable torque.")
+
+            logger.info(f"{self} torque on.")
+        else:
+            logger.info(f"{self} skip torque enable (read-only leader mode).")
 
     @property
     def is_calibrated(self) -> bool:
@@ -110,7 +117,10 @@ class PiperLeader(Teleoperator):
     # 신버전 계약에 맞게 `.pos` 키로 반환 (구버전은 여기 불일치였음)
     @check_if_not_connected
     def get_action(self) -> RobotAction:
-        action = self.bus.get_control()
+        if self.config.action_source == "state":
+            action = self.bus.get_action()
+        else:
+            action = self.bus.get_control()
         return {f"{motor}.pos": val for motor, val in action.items()}
 
     # 구버전 helper 유지 (필수 메서드는 아님)
